@@ -1,5 +1,4 @@
 (ql:quickload "fset")
-(ql:quickload "str")
 (defpackage :day4
   (:use :cl :fset2
         :misc-extensions.gmap :misc-extensions.mvlet)  ; explained in next section
@@ -19,7 +18,6 @@
                           #:some #:every #:notany #:notevery
                           #:search #:mismatch))
 (in-package :day4)
-(require "str")
 
 (defun create-input-seq ()
   (let ((in (open "day4input.txt"))
@@ -42,27 +40,35 @@
         (t nil) ;; otherwise, we are unbound
         ))
 
-(bind #\? #\r) ;; r
-(bind #\? #\g) ;; g
-(bind #\g #\g) ;; g
-(bind #\g #\r) ;; nil
-(bind #\o #\?) ;; o
+;; (bind #\? #\r) ;; r
+;; (bind #\? #\g) ;; g
+;; (bind #\g #\g) ;; g
+;; (bind #\g #\r) ;; nil
+;; (bind #\o #\?) ;; o
 
 (defun num-printer-instructions (barcode)
   (let ((num-instrs 1)
         (done nil))
     (loop for i from 1 to (size barcode) until done ;; i = number of instructions needed so far
-          collect
-          (progn
-            (setq num-instrs i)
-            ;; When all offsets are bindable, break early
-            (when (every #'identity
-                         (loop for offset from 0 to i
-                               collect (reduce #'bind
-                                               (loop for x from offset to (- (size barcode) 1) by i collect (@ barcode x))
-                                               :initial-value #\?)))
-              (setq done t))))
+          do (setq num-instrs i)
+             ;; When all offsets are bindable, break early
+             (when (every #'identity
+                          (loop for offset from 0 to i
+                                collect (reduce #'bind
+                                                (loop for x from offset to (- (size barcode) 1) by i collect (@ barcode x))
+                                                :initial-value #\?)))
+               (setq done t)))
     num-instrs))
+
+;; Answer part 1
+(reduce #'+
+        (gmap (:result seq) #'num-printer-instructions (:arg seq (create-input-seq))))
+;; => 8027 (13 bits, #x1F5B)
+
+;; Answer part 2
+(num-printer-instructions (create-single-seq))
+;; => 1696 (11 bits, #x6A0)
+
 
 (num-printer-instructions (seq ($ "???")))
 ;; => 1 (1 bit, #x1, #o1, #b1)
@@ -72,12 +78,5 @@
 ;; => 4 (3 bits, #x4, #o4, #b100)
 (num-printer-instructions (seq ($ "??b?????")))
 ;; => 1 (1 bit, #x1, #o1, #b1)
-
-(reduce #'+
-        (gmap (:result seq) #'num-printer-instructions (:arg seq (create-input-seq))))
-;; => 8027 (13 bits, #x1F5B)
-
-(num-printer-instructions (create-single-seq))
-;; => 1696 (11 bits, #x6A0)
 
 ;;(num-printer-instructions (seq ($ "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r")))
